@@ -26,8 +26,8 @@ Open [localhost:5001](http://127.0.0.1:5001). The trained model is included. See
 
 | Video | Length | Status |
 |---|---|---|
-| Demo | 3–5 min | Pending · [Script](videos/DEMO_SCRIPT.md) |
-| Technical walkthrough | 5–10 min | Pending · [Script](videos/TECHNICAL_SCRIPT.md) |
+| Demo | 3–5 min | Pending |
+| Technical walkthrough | 5–10 min | Pending |
 
 ## Evaluation
 
