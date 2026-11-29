@@ -66,9 +66,21 @@ def test_confirmed_ticks_round_trip_without_saving_upload(client,monkeypatch):
     monkeypatch.setattr("src.app.measure",fake_measure)
     image=BytesIO();example_image(0).save(image,"PNG")
     points=[dict(axis="x",position=[.2,.8],value=80),dict(axis="x",position=[.8,.8],value=120)]
-    response=client.post("/",data=dict(chart_data=base64.b64encode(image.getvalue()).decode(),axis_points=json.dumps(points),vertical_axis="profit_loss"))
+    response=client.post("/",data=dict(chart_data=base64.b64encode(image.getvalue()).decode(),axis_points=json.dumps(points)))
     assert response.status_code==200
     assert received[0]["axis_points"]==points
     assert received[0]["vertical_axis"]=="profit_loss"
     assert b'id="chart-preview"' in response.data
     assert client.post("/",data=dict(chart_data=base64.b64encode(image.getvalue()).decode(),axis_points='{"invalid":true}')).status_code==400
+
+
+def test_confident_neural_guess_without_chart_evidence_is_hidden(client, monkeypatch):
+    monkeypatch.setattr("src.app.Predictor.predict", lambda self, image: dict(
+        category="Short straddle", confidence=.999, geometry=None))
+    monkeypatch.setattr("src.app.measure", lambda *args, **kwargs: dict(available=False))
+    image = BytesIO()
+    example_image(0).save(image, "PNG")
+    image.seek(0)
+    response = client.post("/", data={"chart": (image, "chart.png")})
+    assert b"Could not verify a single payoff chart" in response.data
+    assert b"Suggested shape:" not in response.data

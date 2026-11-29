@@ -18,7 +18,53 @@ def number(text):
     return float(s)
 
 
-def calibrate(tokens):
+def two_tick_vertical(rows, image, xaxis):
+    """Anchor a sparse scale to visible dark axis lines."""
+    if image is None or xaxis is None:
+        return None
+    gray = image.convert("L")
+    gray.thumbnail((1000, 1000))
+    ink = np.asarray(gray) < 120
+    h, w = ink.shape
+    matches = {}
+    for zero in rows:
+        if zero["value"] != 0 or zero["right"] >= .35:
+            continue
+        for other in rows:
+            if abs(other["right"] - zero["right"]) > .025:
+                continue
+            separation = other["y"] - zero["y"]
+            if abs(separation) < .08 or separation * other["value"] >= 0:
+                continue
+            edge = int(max(zero["right"], other["right"]) * w)
+            end = int(max(t["x"] for t in xaxis["ticks"]) * w)
+            for col in range(edge + 2, min(edge + int(.055*w), end)):
+                centers = []
+                for tick in (zero, other):
+                    cy = round(tick["y"] * h)
+                    radius = max(2, round(.012 * h))
+                    candidates = range(max(0, cy-radius), min(h, cy+radius+1))
+                    stem = max(edge, col-max(3, round(.009*w)))
+                    stop = end if tick is zero else col+1
+                    supported = [y for y in candidates if ink[y, stem:stop].mean() >= .88]
+                    if not supported:
+                        break
+                    centers.append(float(np.mean(supported)))
+                if len(centers) != 2:
+                    continue
+                lo, hi = sorted(round(y) for y in centers)
+                if hi == lo or ink[lo:hi+1, col].mean() < .88:
+                    continue
+                ticks = [dict(tick, y=y/h) for tick, y in zip((zero, other), centers)]
+                slope = other["value"] / (ticks[1]["y"] - ticks[0]["y"])
+                matches.setdefault((zero["y"], other["y"], other["value"]),
+                                   dict(slope=slope, intercept=-slope*ticks[0]["y"],
+                                        ticks=ticks, error=0., sparse=True))
+                break
+    return next(iter(matches.values())) if len(matches) == 1 else None
+
+
+def calibrate(tokens, image=None):
     rows = []
     for token in tokens:
         value = number(token["text"])
@@ -69,7 +115,8 @@ def calibrate(tokens):
             candidates.append((len(group), -error, dict(slope=float(a), intercept=float(b), ticks=group, error=float(error))))
         return max(candidates, key=lambda c: c[:2])[2] if candidates else None
     vertical = fit("y")
-    return fit("x"), vertical
+    horizontal = fit("x")
+    return horizontal, vertical or two_tick_vertical(rows, image, horizontal)
 
 
 def trace(image, xaxis, yaxis, tokens):
@@ -86,6 +133,8 @@ def trace(image, xaxis, yaxis, tokens):
     top = int(max(.02, ycoords[0] - spacing*.4)*h)
     # Missing negative tick labels must not clip the loss region of the curve.
     bottom = int((min(t["y"] for t in xaxis["ticks"])-.035)*h)
+    if yaxis.get("sparse"):
+        bottom = max(bottom, int(min(.99, ycoords[-1] + spacing*.2)*h))
     if right-left < 30 or bottom-top < 30:
         return None
     crop = a[top:bottom+1, left:right+1]
@@ -179,7 +228,7 @@ def measure(image, label, ocr=None, vertical_axis="auto", axis_points=None):
     text=" ".join(t["text"] for t in tokens).lower()
     if any(s in text for s in ("log scale", "logarithmic", "%")):
         return dict(base,message="Numerical extraction currently requires linear, non-percent axes.")
-    xa,ya=calibrate(tokens)
+    xa,ya=calibrate(tokens, image)
     xa,ya=confirmed["x"] or xa,confirmed["y"] or ya
     if run_ocr and (xa is None or ya is None):
         secondary=recognize(image,engine="rapid")
@@ -191,7 +240,7 @@ def measure(image, label, ocr=None, vertical_axis="auto", axis_points=None):
             cy=(token["box"][1]+token["box"][3])/2
             if not any(number(t["text"])==value and abs((t["box"][0]+t["box"][2])/2-cx)<.025 and abs((t["box"][1]+t["box"][3])/2-cy)<.025 for t in tokens):
                 tokens.append(token)
-        automatic_x,automatic_y=calibrate(tokens)
+        automatic_x,automatic_y=calibrate(tokens, image)
         xa,ya=confirmed["x"] or automatic_x,confirmed["y"] or automatic_y
     if xa is not None and ya is None:
         # Recover horizontal kink positions without inventing a vertical scale.
@@ -205,9 +254,9 @@ def measure(image, label, ocr=None, vertical_axis="auto", axis_points=None):
         if estimates:
             values=min(estimates,key=lambda r:r["fit_error"])
             values.update(breakevens=[],max_profit=None,max_loss=None)
-            return dict(available=True,values=values,axis_evidence=dict(x=xa,y=None),message="Estimated strike locations from the price axis and curve kinks, assuming the suggested strategy. The vertical scale was not readable; breakeven and profit/loss values are withheld.")
+            return dict(available=True,values=values,axis_evidence=dict(x=xa,y=None),message="Estimated strike locations from the price axis and curve kinks, assuming the suggested strategy. The vertical scale could not be verified. Breakeven and profit/loss values are withheld.")
     if xa is None or ya is None:
-        return dict(base,message="Could not verify the axis scales. At least two price ticks and three vertical ticks are needed for full numerical extraction.")
+        return dict(base,message="Could not verify the axis scales. Full extraction needs a verified price and vertical scale. Two vertical labels can work when the zero line and both tick marks are visible.")
     # Independently colored expiration curves can be separated from a dashed
     # pre-expiration curve. Use full-image coordinates, not the tick-label row
     # as a plot boundary (labels may sit along the central zero axis).

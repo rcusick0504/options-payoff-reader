@@ -53,3 +53,28 @@ def test_two_staggered_price_labels_calibrate_without_using_vertical_labels():
     assert xa is not None and ya is not None
     assert xa["slope"]*.4+xa["intercept"]==pytest.approx(100)
     assert len(xa["ticks"])==2
+
+
+def test_two_vertical_labels_require_both_ticks_and_zero_line():
+    image = Image.new("RGB", (500, 400), "white")
+    draw = ImageDraw.Draw(image)
+    draw.line((115, 50, 115, 350), fill="black", width=3)
+    draw.line((103, 230, 460, 230), fill="black", width=3)
+    draw.line((103, 285, 115, 285), fill="black", width=3)
+
+    def token(text, x, y):
+        return dict(text=text, confidence=.95,
+                    box=[(x-14)/500, (y-6)/400, (x+14)/500, (y+6)/400])
+
+    tokens = [token("$0", 82, 231), token("-$200", 82, 287),
+              token("95", 245, 251), token("100", 315, 251),
+              token("105", 385, 251)]
+    _, vertical = calibrate(tokens, image)
+    assert vertical is not None
+    assert [tick["y"] for tick in vertical["ticks"]] == [230/400, 285/400]
+
+    draw.rectangle((103, 282, 112, 288), fill="white")
+    assert calibrate(tokens, image)[1] is None
+    draw.line((103, 285, 115, 285), fill="black", width=3)
+    draw.rectangle((119, 226, 460, 234), fill="white")
+    assert calibrate(tokens, image)[1] is None

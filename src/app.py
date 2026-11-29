@@ -20,9 +20,9 @@ h1{font-size:36px}p{line-height:1.6}.tag{color:#426184;font-size:13px;letter-spa
 <main><p class="tag">EDUCATIONAL CHART RECOGNITION</p><h1>Options Payoff Reader</h1>
 <p>Upload a profit/loss diagram at expiration to recognize one of eight supported shapes.</p>
 <form method="post" enctype="multipart/form-data"><label for="chart">Chart image (PNG, JPEG or WebP; up to 8 MB)</label><br><input id="chart" name="chart" type="file" accept="image/png,image/jpeg,image/webp" required><br>
-<label for="vertical-axis">What does the vertical axis show?</label> <select id="vertical-axis" name="vertical_axis"><option value="auto" {% if vertical_axis == 'auto' %}selected{% endif %}>Detect from labels</option><option value="profit_loss" {% if vertical_axis == 'profit_loss' %}selected{% endif %}>Profit/loss, including premium</option><option value="payoff" {% if vertical_axis == 'payoff' %}selected{% endif %}>Payoff, before premium</option></select><p><button>Read chart</button></p></form>
+<p>Use a profit/loss chart that already includes the option premium.</p><p><button>Read chart</button></p></form>
 {% if error %}<p role="alert" class="error">{{error}}</p>{% endif %}
-{% if result %}<section class="result"><h2>Suggested shape: {{result.category}}</h2><p>{{result.explanation}}</p><p>Read using {{result.source}}.</p><details><summary>Neural model comparison</summary><p>Neural prediction: {{result.neural_category}}. Model confidence: {{'%.1f'|format(result.confidence*100)}}%</p><small>Confidence is uncalibrated. A confident result can still be wrong.</small></details>
+{% if result and result.unverified %}<section class="result"><h2>Could not verify a single payoff chart</h2><p>Upload one chart with a visible payoff curve and axes. If the image contains several charts, crop to one panel and try again.</p></section>{% elif result %}<section class="result"><h2>Suggested shape: {{result.category}}</h2><p>{{result.explanation}}</p><p>Read using {{result.source}}.</p><details><summary>Neural model comparison</summary><p>Neural prediction: {{result.neural_category}}. Model confidence: {{'%.1f'|format(result.confidence*100)}}%</p><small>Confidence is uncalibrated. A confident result can still be wrong.</small></details>
 {% if result.uncertain %}<p><strong>This prediction is uncertain.</strong> Try a clearer image showing the full curve and both axes.</p>{% endif %}
 {% if result.measurements %}<h3>Read values</h3><p>{{result.measurements.message}}</p>
 {% if result.measurements.available %}{% set v=result.measurements['values'] %}<dl>
@@ -31,13 +31,12 @@ h1{font-size:36px}p{line-height:1.6}.tag{color:#426184;font-size:13px;letter-spa
 <dt>Estimated maximum profit</dt><dd>{{v.max_profit if v.max_profit is not none else 'Not established'}}</dd>
 <dt>Estimated maximum loss</dt><dd>{{v.max_loss if v.max_loss is not none else 'Not established'}}</dd>
 </dl><details><summary>Axis labels used for these estimates</summary><p>Price ticks: {% for tick in result.measurements.axis_evidence.x.ticks %}{{tick.value}}{% if tick.source == 'user' %} (confirmed by you){% elif tick.corrected_from %} (OCR: {{tick.corrected_from}}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p><p>Vertical ticks: {% if result.measurements.axis_evidence.y %}{% for tick in result.measurements.axis_evidence.y.ticks %}{{tick.value}}{% if tick.source == 'user' %} (confirmed by you){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}Not readable{% endif %}</p></details>{% endif %}{% endif %}</section>{% endif %}
-{% if preview %}<h2>Your chart</h2><div id="chart-stage" style="position:relative;display:inline-block;max-width:100%"><img id="chart-preview" src="data:image/png;base64,{{preview}}" alt="Your uploaded chart; click a tick to confirm its position" style="display:block;cursor:crosshair"><div id="tick-marks" style="position:absolute;inset:0;pointer-events:none"></div></div>
+{% if preview %}<h2>Your upload</h2><div id="chart-stage" style="position:relative;display:inline-block;max-width:100%"><img id="chart-preview" src="data:image/png;base64,{{preview}}" alt="Your uploaded chart; click a tick to confirm its position" style="display:block;cursor:crosshair"><div id="tick-marks" style="position:absolute;inset:0;pointer-events:none"></div></div>
 <details><summary>Correct unreadable axis ticks</summary><p>For an axis you want to correct, enter a printed tick value, then click the corresponding <strong>tick mark</strong> on the chart. Repeat for a second, well-separated tick on that axis. The other axis can still be read automatically. Confirmed axes must be linear.</p>
 <form method="post" id="calibration-form"><input type="hidden" name="chart_data" value="{{preview}}"><input type="hidden" id="axis-points" name="axis_points" value="[]">
 <label for="tick-axis">Axis</label> <select id="tick-axis"><option value="x">Price (horizontal)</option><option value="y">Vertical</option></select>
 <label for="tick-value">Printed value</label> <input id="tick-value" type="number" step="any" style="width:120px"><p id="tick-feedback" aria-live="polite">No ticks confirmed.</p>
 <p><button type="button" id="clear-ticks">Clear ticks</button></p>
-<label for="corrected-vertical-axis">Vertical axis</label> <select id="corrected-vertical-axis" name="vertical_axis"><option value="auto" {% if vertical_axis == 'auto' %}selected{% endif %}>Detect from labels</option><option value="profit_loss" {% if vertical_axis == 'profit_loss' %}selected{% endif %}>Profit/loss, including premium</option><option value="payoff" {% if vertical_axis == 'payoff' %}selected{% endif %}>Payoff, before premium</option></select>
 <p><button>Read with these settings</button></p></form></details>
 <script>
 (() => {
@@ -82,18 +81,19 @@ def create_app(predictor=None):
     app.config["MAX_FORM_MEMORY_SIZE"] = 8 * 1024 * 1024
     model = predictor or Predictor()
 
-    def read_chart(im, vertical_axis="auto", axis_points=None):
+    def read_chart(im, axis_points=None, *, known_example=False):
         if np.asarray(im.convert("L")).std() < 2:
             raise ValueError("No readable chart found. Upload an image with a visible curve and axes.")
         result = model.predict(im)
         result["uncertain"] = result.get("uncertain", result["confidence"] < .8)
         result["measurements"] = (
             dict(available=False, values=None, message="Shape prediction is uncertain; numerical estimates are withheld.")
-            if result["uncertain"] else measure(im, CLASSES.index(result["category"]), vertical_axis=vertical_axis, axis_points=axis_points)
+            if result["uncertain"] else measure(im, CLASSES.index(result["category"]), vertical_axis="profit_loss", axis_points=axis_points)
         )
+        result["unverified"] = not (known_example or result.get("geometry") or result["measurements"]["available"])
         return result
 
-    def page(result=None, error=None, example=None, status=200, preview=None, vertical_axis="auto", axis_points=None):
+    def page(result=None, error=None, example=None, status=200, preview=None, axis_points=None):
         return (
             render_template_string(
                 PAGE,
@@ -103,7 +103,6 @@ def create_app(predictor=None):
                 example=example,
                 cropped=model.config.get("crop", False),
                 preview=preview,
-                vertical_axis=vertical_axis,
                 axis_points=axis_points or [],
             ),
             status,
@@ -123,7 +122,7 @@ def create_app(predictor=None):
                 label = int(value)
                 if label not in range(8):
                     raise ValueError()
-                return page(result=read_chart(example_image(label)), example=label)
+                return page(result=read_chart(example_image(label), known_example=True), example=label)
             except ValueError:
                 return page(error="Choose one of the eight examples.", status=400)
         upload = request.files.get("chart")
@@ -131,9 +130,6 @@ def create_app(predictor=None):
         if (upload is None or not upload.filename) and not encoded:
             return page(error="Choose an image first.", status=400)
         try:
-            vertical_axis=request.form.get("vertical_axis","auto")
-            if vertical_axis not in ("auto","profit_loss","payoff"):
-                raise ValueError("Choose a valid vertical-axis interpretation.")
             axis_points=json.loads(request.form.get("axis_points","[]"))
             from .calibration import manual_axes
             manual_axes(axis_points)
@@ -154,13 +150,13 @@ def create_app(predictor=None):
                     im = Image.new("RGBA", im.size, "white")
                     im.alpha_composite(rgba)
                 im = im.convert("RGB")
-            result=read_chart(im,vertical_axis,axis_points)
+            result=read_chart(im,axis_points)
             thumbnail=im.copy()
             thumbnail.thumbnail((1200,1200))
             buf=BytesIO()
             thumbnail.save(buf,format="PNG")
             preview=base64.b64encode(buf.getvalue()).decode("ascii")
-            return page(result=result,preview=preview,vertical_axis=vertical_axis,axis_points=axis_points)
+            return page(result=result,preview=preview,axis_points=axis_points)
         except (
             UnidentifiedImageError,
             OSError,
