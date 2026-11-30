@@ -1,4 +1,5 @@
 """Read an isolated curve's piecewise geometry independently of chart styling."""
+# Generated with OpenAI Codex. See ATTRIBUTION.md.
 import numpy as np
 from scipy.ndimage import label as components, find_objects, median_filter
 from .measure import fit_curve, shape

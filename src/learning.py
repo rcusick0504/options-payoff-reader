@@ -1,4 +1,4 @@
-"""Shared preprocessing and models. Codex-generated; see ATTRIBUTION.md."""
+"""Shared preprocessing and models. Developed with OpenAI Codex. See ATTRIBUTION.md."""
 
 import json
 import os

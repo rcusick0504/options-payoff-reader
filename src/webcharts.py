@@ -3,6 +3,7 @@
 Downloaded images are local evaluation assets, not redistributed training data.
 No network calls occur unless the fetch command is explicitly invoked.
 """
+# Generated with OpenAI Codex. See ATTRIBUTION.md.
 import argparse
 from datetime import datetime, timezone
 import hashlib

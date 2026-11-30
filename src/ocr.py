@@ -1,4 +1,5 @@
 """Local OCR adapters. Images travel through stdin, never a cloud service."""
+# Generated with OpenAI Codex. See ATTRIBUTION.md.
 from io import BytesIO
 from pathlib import Path
 from functools import lru_cache

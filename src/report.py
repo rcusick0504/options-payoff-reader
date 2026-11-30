@@ -1,4 +1,4 @@
-"""Build figures and comparison tables from saved results. Codex-generated."""
+"""Build figures and comparison tables from saved results. Developed with OpenAI Codex. See ATTRIBUTION.md."""
 
 import json
 from pathlib import Path

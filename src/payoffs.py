@@ -1,4 +1,4 @@
-"""Analytic educational profit equations. Generated with Codex; see ATTRIBUTION.md.
+"""Analytic educational profit equations. Developed with OpenAI Codex. See ATTRIBUTION.md.
 
 Units are per underlying share, ignoring fees, financing, and contract multipliers.
 Premiums are synthetic assumptions, never live quotes.

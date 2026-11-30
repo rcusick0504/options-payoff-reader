@@ -1,4 +1,5 @@
 """Reproduce the fixed 24-chart numerical development audit with local OCR."""
+# Generated with OpenAI Codex. See ATTRIBUTION.md.
 from dataclasses import asdict
 import json
 from pathlib import Path

@@ -1,4 +1,5 @@
 """Train the multi-format reader without replacing the original experiment artifacts."""
+# Generated with OpenAI Codex. See ATTRIBUTION.md.
 import argparse
 import json
 import time

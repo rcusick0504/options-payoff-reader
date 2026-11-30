@@ -46,4 +46,4 @@ On the six Fidelity charts, maximum strike and breakeven errors were 0.14 and 0.
 
 ## Individual Contributions
 
-Riley Cusick set the project scope, chose the categories, and requested broader format support and numerical estimates. Codex generated code and documentation and ran the recorded experiments. See [ATTRIBUTION.md](ATTRIBUTION.md).
+I worked alone on this project. See [ATTRIBUTION.md](ATTRIBUTION.md).

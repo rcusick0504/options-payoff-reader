@@ -3,6 +3,7 @@
 All values are estimates in the chart's axis units. No premiums or contract
 multipliers are assumed. Unsupported axes and ambiguous curves return no values.
 """
+# Generated with OpenAI Codex. See ATTRIBUTION.md.
 import re
 import numpy as np
 from scipy.ndimage import median_filter

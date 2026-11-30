@@ -1,4 +1,4 @@
-"""One prediction path for evaluation and UI. Codex-generated; see ATTRIBUTION.md."""
+"""One prediction path for evaluation and UI. Developed with OpenAI Codex. See ATTRIBUTION.md."""
 
 import json
 from pathlib import Path

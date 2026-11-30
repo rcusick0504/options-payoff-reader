@@ -1,3 +1,4 @@
+// Generated with OpenAI Codex. See ATTRIBUTION.md.
 // On-device OCR using macOS Vision. No network calls.
 import Foundation
 import Vision

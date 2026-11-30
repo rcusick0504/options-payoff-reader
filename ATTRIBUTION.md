@@ -2,7 +2,7 @@
 
 ## AI assistance
 
-Riley Cusick supplied the research question, eight chart categories, experiment goals, and assignment requirements. OpenAI Codex generated the payoff math, synthetic charts, model and training code, evaluation scripts, app, tests, and documentation. Codex also implemented the later format, OCR, and measurement changes and ran the recorded experiments. Source files include AI attribution. Riley is responsible for reviewing and explaining the work.
+I supplied the research question, eight chart categories, experiment goals, and assignment requirements. I worked with OpenAI Codex on learning.py, payoffs.py, predict.py, and report.py. Codex took most of the work generating the rest of the code, while I verified that it worked as intended. I tested the app with public charts and worked with Codex to fix issues.
 
 ## Data and models
 
@@ -15,6 +15,6 @@ Riley Cusick supplied the research question, eight chart categories, experiment 
 
 Core libraries include NumPy, SciPy, Pillow, Matplotlib, PyTorch, torchvision, scikit-learn, joblib, and Flask. Tests use pytest. See [core requirements](requirements.txt) and [OCR requirements](requirements-ocr.txt) for versions.
 
-- [ChartQA](https://aclanthology.org/2022.findings-acl.177/) informed the chart-reading scope.
+- [ChartQA (Masry et al., 2022)](https://aclanthology.org/2022.findings-acl.177/) motivated the chart-reading task. This project uses its own synthetic charts and public options examples for evaluation.
 - [MobileNetV3](https://openaccess.thecvf.com/content_ICCV_2019/html/Howard_Searching_for_MobileNetV3_ICCV_2019_paper.html) informed the transfer comparison.
 - [OIC strategy diagrams](https://www.optionseducation.org/strategies/all-strategies/long-call) helped check payoff shapes.

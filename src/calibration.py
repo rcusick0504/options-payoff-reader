@@ -1,4 +1,5 @@
 """Validated, user-confirmed axis ticks for charts OCR cannot fully read."""
+# Generated with OpenAI Codex. See ATTRIBUTION.md.
 import math
 import numpy as np
 
