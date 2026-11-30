@@ -43,7 +43,3 @@ The current CNN trained on 16,000 synthetic charts across 50 style families.
 On the six Fidelity charts, maximum strike and breakeven errors were 0.14 and 0.23 in price-axis units. The audit specified profit/loss mode and used no manual ticks. OIC and Fidelity informed development. The reserved ASX set covers calls and puts only. Synthetic splits share a renderer. Real handwriting remains untested.
 
 [Current results and limits](docs/PRODUCT_STATUS.md) · [Original experiments](docs/RESULTS.md) · [Error analysis](docs/ERROR_ANALYSIS.md)
-
-## Individual Contributions
-
-I worked alone on this project. See [ATTRIBUTION.md](ATTRIBUTION.md).
