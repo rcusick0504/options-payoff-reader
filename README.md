@@ -24,10 +24,10 @@ Open [localhost:5001](http://127.0.0.1:5001). The trained model is included. See
 
 ## Video Links
 
-| Video | Length | Status |
+| Video | Length | Recording |
 |---|---|---|
-| Demo | 3–5 min | Pending |
-| Technical walkthrough | 5–10 min | Pending |
+| Demo | 3:23 | [Watch demo](videos/DEMO_VIDEO.mp4) |
+| Technical walkthrough | 8:33 | [Watch walkthrough](videos/TECHNICAL_WALKTHROUGH.mp4) |
 
 ## Evaluation
 
